@@ -21,6 +21,28 @@ For local development and tests:
 pip install -e .[test]
 pytest
 ```
+
+### Install from GitHub
+
+If the repository is hosted on GitHub, you can install it directly with `pip`:
+
+```bash
+pip install "git+https://github.com/OWNER/REPO.git"
+```
+
+With DuckDB support:
+
+```bash
+pip install "excel-import[duckdb] @ git+https://github.com/OWNER/REPO.git"
+```
+
+You can also target a branch, tag, or commit:
+
+```bash
+pip install "git+https://github.com/OWNER/REPO.git@main"
+pip install "git+https://github.com/OWNER/REPO.git@v0.1.0"
+```
+
 ## How files are read
 
 `ExcelReader` always does two things in order:

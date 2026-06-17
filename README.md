@@ -72,7 +72,7 @@ df = reader.to_df("./data/file1.xlsx")
 If you want a specific worksheet from one file, pass `sheet_name=`.
 
 ```python
-df = reader.to_df("./data/file1.xlsx", sheet_name="Blad1")
+df = reader.to_df("./data/file1.xlsx", sheet_name="Sheet1")
 ```
 
 ### Scenario 3: all files in one directory, same sheet name
@@ -80,13 +80,13 @@ df = reader.to_df("./data/file1.xlsx", sheet_name="Blad1")
 If every file in a directory should be read from the same worksheet, pass the directory and one shared `sheet_name=`.
 
 ```python
-df = reader.to_df("./data", sheet_name="Blad1")
+df = reader.to_df("./data", sheet_name="Sheet1")
 ```
 
 The same pattern works in stage mode as well:
 
 ```python
-df = reader.to_df("/incoming", sheet_name="Blad1")
+df = reader.to_df("/incoming", sheet_name="Sheet1")
 ```
 
 ### Scenario 4: all files in one directory, each file has a different sheet name
@@ -96,8 +96,8 @@ If each file should use a different worksheet name, a bare directory path is not
 ```python
 df = reader.to_df(
 	[
-		ExcelSourceSpec("./data/file1.xlsx", sheet_name="Blad1"),
-		ExcelSourceSpec("./data/file2.xlsx", sheet_name="Hond"),
+		ExcelSourceSpec("./data/file1.xlsx", sheet_name="Sheet1"),
+		ExcelSourceSpec("./data/file2.xlsx", sheet_name="Pets"),
 		ExcelSourceSpec("./data/file3.xlsx", sheet_name="Orders"),
 	]
 )
@@ -108,8 +108,8 @@ The same idea works for stage files:
 ```python
 df = reader.to_df(
 	[
-		ExcelSourceSpec("incoming/file1.xlsx", sheet_name="Blad1"),
-		ExcelSourceSpec("incoming/file2.xlsx", sheet_name="Hond"),
+		ExcelSourceSpec("incoming/file1.xlsx", sheet_name="Sheet1"),
+		ExcelSourceSpec("incoming/file2.xlsx", sheet_name="Pets"),
 	]
 )
 ```
@@ -145,7 +145,7 @@ con.sql("select * from orders").show()
 con = reader.to_duckdb(
 	"./data/orders.xlsx",
 	table_name="orders",
-	sheet_name="Blad1",
+	sheet_name="Sheet1",
 )
 ```
 
@@ -155,7 +155,7 @@ con = reader.to_duckdb(
 con = reader.to_duckdb(
 	"./data",
 	table_name="orders",
-	sheet_name="Blad1",
+	sheet_name="Sheet1",
 )
 ```
 
@@ -164,8 +164,8 @@ con = reader.to_duckdb(
 ```python
 con = reader.to_duckdb(
 	[
-		ExcelSourceSpec("./data/file1.xlsx", sheet_name="Blad1"),
-		ExcelSourceSpec("./data/file2.xlsx", sheet_name="Hond"),
+		ExcelSourceSpec("./data/file1.xlsx", sheet_name="Sheet1"),
+		ExcelSourceSpec("./data/file2.xlsx", sheet_name="Pets"),
 	],
 	table_name="orders",
 )
@@ -178,8 +178,8 @@ reader = ExcelReader(session, stage_name="@my_stage")
 
 con = reader.to_duckdb(
 	[
-		ExcelSourceSpec("incoming/file1.xlsx", sheet_name="Blad1"),
-		ExcelSourceSpec("incoming/file2.xlsx", sheet_name="Hond"),
+		ExcelSourceSpec("incoming/file1.xlsx", sheet_name="Sheet1"),
+		ExcelSourceSpec("incoming/file2.xlsx", sheet_name="Pets"),
 	],
 	table_name="orders",
 )
@@ -211,8 +211,8 @@ directory_dataframe = reader.to_df("./data")
 
 different_sheets = reader.to_df(
 	[
-		ExcelSourceSpec("./data/file1.xlsx", sheet_name="Blad1"),
-		ExcelSourceSpec("./data/file2.xlsx", sheet_name="Hond"),
+		ExcelSourceSpec("./data/file1.xlsx", sheet_name="Sheet1"),
+		ExcelSourceSpec("./data/file2.xlsx", sheet_name="Pets"),
 	]
 )
 ```
@@ -238,8 +238,8 @@ worksheet_names = reader.list_worksheets("my_file.xlsx")
 
 different_sheets = reader.to_df(
 	[
-		ExcelSourceSpec("my_file.xlsx", sheet_name="Blad1"),
-		ExcelSourceSpec("my_files/file_two.xlsx", sheet_name="Hond"),
+		ExcelSourceSpec("my_file.xlsx", sheet_name="Sheet1"),
+		ExcelSourceSpec("my_files/file_two.xlsx", sheet_name="Pets"),
 	]
 )
 ```

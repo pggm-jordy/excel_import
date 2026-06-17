@@ -32,7 +32,10 @@ class _ExcelSourceResolver:
             source_suffix = Path(stage_path).suffix.lower()
             if source_suffix:
                 if source_suffix not in self._SUPPORTED_EXTENSIONS:
-                    self._raise_unsupported_extension([stage_path], context="stage source")
+                    supported_extensions = ", ".join(sorted(self._SUPPORTED_EXTENSIONS))
+                    raise ValueError(
+                        f"Unsupported file extension for stage source: {stage_path}. Supported Excel extensions: {supported_extensions}"
+                    )
                 resolved_sources.append(_ResolvedExcelSource(stage_location, sheet_name=source_item.sheet_name))
                 continue
 
@@ -125,13 +128,11 @@ class _ExcelSourceResolver:
         return f"{stage_name.rstrip('/')}/{normalized_source}"
 
     def _validate_supported_excel_paths(self, paths: Sequence[str | Path], *, context: str) -> None:
+        """Validate that all paths have supported Excel extensions."""
         unsupported_paths = [str(path) for path in paths if Path(path).suffix.lower() not in self._SUPPORTED_EXTENSIONS]
         if unsupported_paths:
-            self._raise_unsupported_extension(unsupported_paths, context=context)
-
-    def _raise_unsupported_extension(self, paths: Sequence[str | Path], *, context: str) -> None:
-        supported_extensions = ", ".join(sorted(self._SUPPORTED_EXTENSIONS))
-        rendered_paths = ", ".join(str(path) for path in paths)
-        raise ValueError(
-            f"Unsupported file extension for {context}: {rendered_paths}. Supported Excel extensions: {supported_extensions}"
-        )
+            supported_extensions = ", ".join(sorted(self._SUPPORTED_EXTENSIONS))
+            rendered_paths = ", ".join(unsupported_paths)
+            raise ValueError(
+                f"Unsupported file extension for {context}: {rendered_paths}. Supported Excel extensions: {supported_extensions}"
+            )

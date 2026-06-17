@@ -128,40 +128,56 @@ class _SnowparkSchemaMapper:
         if value is None or value == "":
             return None
 
-        if isinstance(datatype, StringType):
-            return str(value)
-
-        if isinstance(datatype, DateType):
-            if isinstance(value, datetime):
-                return value.date()
-            if isinstance(value, date):
-                return value
-            return date.fromisoformat(str(value))
-
-        if isinstance(datatype, TimestampType):
-            if isinstance(value, datetime):
-                return value
-            if isinstance(value, date):
-                return datetime.combine(value, datetime.min.time())
-            return datetime.fromisoformat(str(value))
-
-        if isinstance(datatype, BooleanType):
-            if isinstance(value, bool):
-                return value
-            normalized = str(value).strip().lower()
-            if normalized in {"true", "1", "yes", "y"}:
-                return True
-            if normalized in {"false", "0", "no", "n"}:
-                return False
-            raise ValueError(f"Cannot convert value '{value}' to bool.")
-
-        if isinstance(datatype, LongType):
-            return int(value)
-
-        if isinstance(datatype, DoubleType):
-            return float(value)
-
-        if isinstance(datatype, DecimalType):
-            return Decimal(str(value))
-
+        # Use a mapping to dispatch to the right coercer
+        coercers = {
+            StringType: self._coerce_string,
+            DateType: self._coerce_date,
+            TimestampType: self._coerce_timestamp,
+            BooleanType: self._coerce_boolean,
+            LongType: self._coerce_long,
+            DoubleType: self._coerce_double,
+            DecimalType: self._coerce_decimal,
+        }
+        
+        coercer = coercers.get(type(datatype))
+        if coercer:
+            return coercer(value)
         return value
+
+    def _coerce_string(self, value: object) -> str:
+        return str(value)
+
+    def _coerce_date(self, value: object) -> date:
+        if isinstance(value, datetime):
+            return value.date()
+        if isinstance(value, date):
+            return value
+        return date.fromisoformat(str(value))
+
+    def _coerce_timestamp(self, value: object) -> datetime:
+        if isinstance(value, datetime):
+            return value
+        if isinstance(value, date):
+            return datetime.combine(value, datetime.min.time())
+        return datetime.fromisoformat(str(value))
+
+    def _coerce_boolean(self, value: object) -> bool:
+        if isinstance(value, bool):
+            return value
+        normalized = str(value).strip().lower()
+        true_values = {"true", "1", "yes", "y"}
+        false_values = {"false", "0", "no", "n"}
+        if normalized in true_values:
+            return True
+        if normalized in false_values:
+            return False
+        raise ValueError(f"Cannot convert value '{value}' to bool.")
+
+    def _coerce_long(self, value: object) -> int:
+        return int(value)
+
+    def _coerce_double(self, value: object) -> float:
+        return float(value)
+
+    def _coerce_decimal(self, value: object) -> Decimal:
+        return Decimal(str(value))

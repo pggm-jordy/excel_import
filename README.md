@@ -1,7 +1,6 @@
 # excel-import
 
-Read Excel files from local paths or a Snowflake stage into Snowpark DataFrames, or load them directly into a table.
-Use it to explore Excel files locally during development or to integrate Excel imports into a broader data pipeline, for example with dbt.
+Read Excel files from local paths or a Snowflake stage, using either Snowflake as compute or duckdb for local compute.
 
 ## Installation
 
@@ -24,7 +23,7 @@ pytest
 
 ### Install from GitHub
 
-If the repository is hosted on GitHub, you can install it directly with `pip`:
+Because the repository is hosted on GitHub, you can install it directly with `pip`:
 
 ```bash
 pip install "git+https://github.com/OWNER/REPO.git"
@@ -43,7 +42,44 @@ pip install "git+https://github.com/OWNER/REPO.git@main"
 pip install "git+https://github.com/OWNER/REPO.git@v0.1.0"
 ```
 
+## Two scenario's to load Excel files
+
+### 1. Work in Snowflake (Snowpark compute)
+
+Use this path when your target is Snowflake.
+
+- Methods: `to_df()`, `to_snowflake_table()`
+- Session: required during `ExcelReader` initialization
+- Compute: Snowflake
+
+```python
+from snowflake.snowpark import Session
+from excel_import import ExcelReader
+
+session = Session.builder.config("connection_name", "MY_CONNECTION").create()
+reader = ExcelReader(session)
+```
+
+### 2. Explore locally with DuckDB (local compute)
+
+Use this path when you want local exploration on your own machine.
+
+- Method: `to_duckdb()`
+- Session: not required at initialization
+- Compute: your local PC
+
+```python
+from excel_import import ExcelReader
+
+reader = ExcelReader()
+con = reader.to_duckdb("./data/orders.xlsx", table_name="orders")
+```
+
+If you start with DuckDB and later need Snowflake, you can add a session with `set_session(session)`.
+
 ## How files are read
+
+This section describes source and worksheet resolution rules that apply to both scenarios (`to_df()`/`to_snowflake_table()` and `to_duckdb()`).
 
 `ExcelReader` always does two things in order:
 
@@ -119,6 +155,7 @@ If you mix a method-level `sheet_name=` with `ExcelSourceSpec`, the per-file `Ex
 ## DuckDB output
 
 Use `to_duckdb()` when you want to read Excel files directly into a DuckDB connection instead of creating a Snowpark DataFrame first.
+This path executes locally and uses your machine's compute resources.
 
 `to_duckdb()` uses the same source resolution and worksheet selection rules as `to_df()`:
 
@@ -186,6 +223,50 @@ con = reader.to_duckdb(
 ```
 
 Internally, the DuckDB path reads the Calamine rows directly into a `pyarrow.Table`, then registers that Arrow table in DuckDB. It does not rely on Snowpark `to_pandas()`.
+
+## Optional session: start local, add Snowflake later
+
+You can create an `ExcelReader` without a session for local file operations. This is useful when you want to start by exploring data with DuckDB, and optionally add Snowflake later.
+
+### Start with DuckDB, no session required
+
+```python
+from excel_import import ExcelReader
+
+# Create reader without session for local files only
+reader = ExcelReader()
+
+# Use to_duckdb() without a session
+con = reader.to_duckdb(
+    "./data/orders.xlsx",
+    table_name="orders",
+)
+
+con.sql("select * from orders").show()
+
+# You can also list worksheets without a session
+worksheet_names = reader.list_worksheets("./data/orders.xlsx")
+```
+
+### Add session later to enable Snowflake
+
+```python
+from snowflake.snowpark import Session
+from excel_import import ExcelReader
+
+# Start with just local file operations
+reader = ExcelReader()
+
+# ... do some DuckDB exploration ...
+
+# Later, when you need Snowflake, set the session
+session = Session.builder.config("connection_name", "MY_CONNECTION").create()
+reader.set_session(session)
+
+# Now you can use Snowflake operations
+dataframe = reader.to_df("./data/orders.xlsx")
+reader.to_snowflake_table("./data/orders.xlsx", table_name="orders")
+```
 
 ## Local files
 

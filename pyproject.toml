@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "excel-import"
+version = "0.1.0"
+description = "Read Excel workbooks into Snowpark DataFrames from local files or Snowflake stages"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "python-calamine>=0.6.2",
+    "snowflake-snowpark-python>=1.52.0",
+]
+
+[project.optional-dependencies]
+duckdb = [
+    "duckdb>=1.0",
+    "pyarrow>=16.0",
+]
+test = [
+    "pytest>=8.3",
+]
+
+[tool.setuptools.packages.find]
+include = ["excel_import*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

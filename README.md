@@ -152,6 +152,63 @@ df = reader.to_df(
 
 If you mix a method-level `sheet_name=` with `ExcelSourceSpec`, the per-file `ExcelSourceSpec.sheet_name` wins for that file. The method-level `sheet_name=` is only the fallback.
 
+## Local files
+
+Use local mode when `stage_name` is not set. In this mode, filesystem paths and local directories are allowed.
+
+```python
+from snowflake.snowpark import Session
+
+from excel_import import ExcelReader, ExcelSourceSpec
+
+
+session = Session.builder.config("connection_name", "MY_CONNECTION").create()
+
+reader = ExcelReader(session)
+
+# Once you initiated an ExcelReader object, you can also read
+# the sheet names of that file
+worksheet_names = reader.list_worksheets("./data/orders.xlsx")
+
+dataframe = reader.to_df("./data/orders.xlsx")
+directory_dataframe = reader.to_df("./data")
+
+
+different_sheets = reader.to_df(
+	[
+		ExcelSourceSpec("./data/file1.xlsx", sheet_name="Sheet1"),
+		ExcelSourceSpec("./data/file2.xlsx", sheet_name="Pets"),
+	]
+)
+```
+
+## Snowflake stage files
+
+Use stage mode when `stage_name` is set. In this mode, the source must be a stage-relative string such as `"file.xlsx"`, `"folder/file.xlsx"`, or `"/folder"`.
+
+```python
+from snowflake.snowpark import Session
+
+from excel_import import ExcelReader, ExcelSourceSpec
+
+
+session = Session.builder.config("connection_name", "MY_CONNECTION").create()
+
+reader = ExcelReader(session, stage_name="@my_stage")
+
+single_file = reader.to_df("my_file.xlsx")
+subfolder_file = reader.to_df("my_files/file_one.xlsx")
+directory_files = reader.to_df("/my_files")
+worksheet_names = reader.list_worksheets("my_file.xlsx")
+
+different_sheets = reader.to_df(
+	[
+		ExcelSourceSpec("my_file.xlsx", sheet_name="Sheet1"),
+		ExcelSourceSpec("my_files/file_two.xlsx", sheet_name="Pets"),
+	]
+)
+```
+
 ## DuckDB output
 
 Use `to_duckdb()` when you want to read Excel files directly into a DuckDB connection instead of creating a Snowpark DataFrame first.
@@ -222,13 +279,11 @@ con = reader.to_duckdb(
 )
 ```
 
-Internally, the DuckDB path reads the Calamine rows directly into a `pyarrow.Table`, then registers that Arrow table in DuckDB. It does not rely on Snowpark `to_pandas()`.
-
-## Optional session: start local, add Snowflake later
+### Optional session: start local, add Snowflake later
 
 You can create an `ExcelReader` without a session for local file operations. This is useful when you want to start by exploring data with DuckDB, and optionally add Snowflake later.
 
-### Start with DuckDB, no session required
+#### Start with DuckDB, no session required
 
 ```python
 from excel_import import ExcelReader
@@ -248,7 +303,7 @@ con.sql("select * from orders").show()
 worksheet_names = reader.list_worksheets("./data/orders.xlsx")
 ```
 
-### Add session later to enable Snowflake
+#### Add session later to enable Snowflake
 
 ```python
 from snowflake.snowpark import Session
@@ -267,71 +322,6 @@ reader.set_session(session)
 dataframe = reader.to_df("./data/orders.xlsx")
 reader.to_snowflake_table("./data/orders.xlsx", table_name="orders")
 ```
-
-## Local files
-
-Use local mode when `stage_name` is not set. In this mode, filesystem paths and local directories are allowed.
-
-```python
-from snowflake.snowpark import Session
-
-from excel_import import ExcelReader, ExcelSourceSpec
-
-
-session = Session.builder.config("connection_name", "MY_CONNECTION").create()
-
-reader = ExcelReader(session)
-
-# Once you initiated an ExcelReader object, you can also read
-# the sheet names of that file
-worksheet_names = reader.list_worksheets("./data/orders.xlsx")
-
-dataframe = reader.to_df("./data/orders.xlsx")
-directory_dataframe = reader.to_df("./data")
-
-
-different_sheets = reader.to_df(
-	[
-		ExcelSourceSpec("./data/file1.xlsx", sheet_name="Sheet1"),
-		ExcelSourceSpec("./data/file2.xlsx", sheet_name="Pets"),
-	]
-)
-```
-
-## Snowflake stage files
-
-Use stage mode when `stage_name` is set. In this mode, the source must be a stage-relative string such as `"file.xlsx"`, `"folder/file.xlsx"`, or `"/folder"`.
-
-```python
-from snowflake.snowpark import Session
-
-from excel_import import ExcelReader, ExcelSourceSpec
-
-
-session = Session.builder.config("connection_name", "MY_CONNECTION").create()
-
-reader = ExcelReader(session, stage_name="@my_stage")
-
-single_file = reader.to_df("my_file.xlsx")
-subfolder_file = reader.to_df("my_files/file_one.xlsx")
-directory_files = reader.to_df("/my_files")
-worksheet_names = reader.list_worksheets("my_file.xlsx")
-
-different_sheets = reader.to_df(
-	[
-		ExcelSourceSpec("my_file.xlsx", sheet_name="Sheet1"),
-		ExcelSourceSpec("my_files/file_two.xlsx", sheet_name="Pets"),
-	]
-)
-```
-
-With `stage_name="@my_stage"`, these sources resolve like this:
-
-- `"my_file.xlsx"` -> `"@my_stage/my_file.xlsx"`
-- `"my_files/file_one.xlsx"` -> `"@my_stage/my_files/file_one.xlsx"`
-- `"/my_files"` -> files listed under `"@my_stage/my_files"`
-
-Windows-style local paths such as `"C:\\my_file.xlsx"` are rejected in stage mode.
 
 ## Validation behavior
 
